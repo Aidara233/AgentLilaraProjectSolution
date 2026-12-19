@@ -395,7 +395,9 @@ namespace AgentCoreProcessor
                     options.LoginPath = "/login";
                     options.ExpireTimeSpan = TimeSpan.FromDays(7);
                     options.Cookie.HttpOnly = true;
-                    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+                    // HTTP 公网访问下 Always 会导致浏览器丢弃 Cookie，登录态无法保持。
+                    // SameAsRequest：HTTP 时不带 secure，将来套 HTTPS 反代自动带上。
+                    options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
                     options.Cookie.SameSite = SameSiteMode.Strict;
                 });
 
