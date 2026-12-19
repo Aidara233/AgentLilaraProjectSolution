@@ -71,6 +71,19 @@
     <Content Remove="paths.json" />
   </ItemGroup>
 
+  <!-- Blazor Server 交互脚本(_framework)由 SDK 发布到 wwwroot/_framework，
+       但运行时 WebRootPath 指向 WebUI/wwwroot。不同步会导致 blazor.server.js 404，
+       所有 @onclick 交互（主题切换、折叠菜单等）失效。 -->
+  <Target Name="SyncBlazorFrameworkToWebRoot" AfterTargets="Publish">
+    <ItemGroup>
+      <BlazorFrameworkFiles Include="$(PublishDir)wwwroot\_framework\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(BlazorFrameworkFiles)"
+          DestinationFiles="@(BlazorFrameworkFiles->'$(PublishDir)WebUI\wwwroot\_framework\%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+    <Message Text="已同步 Blazor _framework 到 WebUI/wwwroot（%(BlazorFrameworkFiles.Identity) 个文件）" Importance="high" />
+  </Target>
+
   <!-- 发布后清理所有 .pdb 文件 -->
   <Target Name="RemovePdbFiles" AfterTargets="Publish">
     <ItemGroup>
