@@ -89,7 +89,7 @@ internal class AdapterProvider : IWebUIProvider
                         Fields = new()
                         {
                             new() { Field = "type", Label = "类型", Type = FormFieldType.Select, Required = true,
-                                Options = new() { new() { Value = "onebot", Label = "OneBot" }, new() { Value = "file", Label = "File" }, new() { Value = "http", Label = "HTTP/WS" }, new() { Value = "icalingua", Label = "Icalingua" } } },
+                                Options = new() { new() { Value = "onebot", Label = "OneBot" }, new() { Value = "file", Label = "File" }, new() { Value = "http", Label = "HTTP/WS" }, new() { Value = "icalingua", Label = "Icalingua" }, new() { Value = "qqofficial", Label = "官方QQ机器人" } } },
                             new() { Field = "id", Label = "ID", Type = FormFieldType.Text, Placeholder = "唯一标识", Required = true }
                         }
                     },
@@ -404,6 +404,81 @@ internal class AdapterProvider : IWebUIProvider
                             Options = new() { new() { Value = "none", Label = "无" }, new() { Value = "whitelist", Label = "白名单" }, new() { Value = "blacklist", Label = "黑名单" } } },
                         new() { Field = "bot_names", Label = "机器人名（逗号分隔）", Type = FormFieldType.Text },
                         new() { Field = "filter_list", Label = "过滤列表（换行分隔）", Type = FormFieldType.TextArea }
+                    }
+                },
+                ListenEvent = "adapter-selected",
+                Layout = new() { Order = 2, PreferredCols = 4 }
+            }
+        }));
+
+        // ═══ 官方 QQ 机器人详情 ═══
+        pages.Add(BuildPlatformPage("qqofficial", "官方 QQ 机器人适配器", new()
+        {
+            new()
+            {
+                Id = "qqofficial-picker",
+                Type = CardType.Table,
+                DataSourceId = SrcId("qqofficial", "picker"),
+                Title = "实例",
+                Schema = new TableSchema
+                {
+                    Columns = new()
+                    {
+                        new() { Field = "id", Header = "ID", Width = "100px" },
+                        new() { Field = "state", Header = "状态", Width = "90px" },
+                        new() { Field = "rx", Header = "RX", Width = "60px" },
+                        new() { Field = "tx", Header = "TX", Width = "60px" }
+                    },
+                    RowKeyField = "id",
+                    Paginated = false
+                },
+                LinkEvent = "adapter-selected",
+                Layout = new() { Order = 0, PreferredCols = 12 }
+            },
+            new()
+            {
+                Id = "qqofficial-status",
+                Type = CardType.Status,
+                DataSourceId = SrcId("qqofficial", "status"),
+                Title = "运行状态",
+                Schema = new StatusSchema
+                {
+                    Fields = new()
+                    {
+                        new() { Field = "platform", Label = "平台" },
+                        new() { Field = "state", Label = "状态", Type = StatusFieldType.Indicator },
+                        new() { Field = "rx", Label = "接收" },
+                        new() { Field = "tx", Label = "发送" },
+                        new() { Field = "started", Label = "启动时间" },
+                        new() { Field = "reconnect", Label = "重连次数" },
+                        new() { Field = "last_error", Label = "最后错误", IsMultiline = true }
+                    }
+                },
+                ListenEvent = "adapter-selected",
+                Layout = new() { Order = 1, PreferredCols = 4 }
+            },
+            new()
+            {
+                Id = "qqofficial-config",
+                Type = CardType.Form,
+                DataSourceId = SrcId("qqofficial", "config"),
+                Title = "连接配置",
+                Schema = new FormSchema
+                {
+                    Fields = new()
+                    {
+                        new() { Field = "app_id", Label = "AppID", Type = FormFieldType.Text, Required = true,
+                            Placeholder = "开放平台机器人 AppID" },
+                        new() { Field = "app_secret", Label = "AppSecret", Type = FormFieldType.Password, Required = true,
+                            Placeholder = "开放平台机器人 AppSecret" },
+                        new() { Field = "intents", Label = "Intents", Type = FormFieldType.Text,
+                            Placeholder = "默认 33554432（1<<25：群@+单聊）" },
+                        new() { Field = "enable_c2c", Label = "接收单聊", Type = FormFieldType.Toggle },
+                        new() { Field = "enable_group", Label = "接收群聊@", Type = FormFieldType.Toggle },
+                        new() { Field = "enable_guild", Label = "接收频道@", Type = FormFieldType.Toggle },
+                        new() { Field = "map_openid", Label = "数字ID映射", Type = FormFieldType.Toggle },
+                        new() { Field = "max_msg_seq", Label = "单条回复上限", Type = FormFieldType.Text,
+                            Placeholder = "默认 5" }
                     }
                 },
                 ListenEvent = "adapter-selected",
@@ -898,6 +973,16 @@ internal class AdapterConfigSource : IDataSource
         // Icalingua 适配器字段（对齐 IcalinguaConfig：server/privateKey）
         if (data["server"] != null) { s["server"] = data["server"]!.ToString(); s.Remove("Server"); }
         if (data["private_key"] != null) { s["privateKey"] = data["private_key"]!.ToString(); s.Remove("private_key"); s.Remove("PrivateKey"); }
+        // 官方 QQ 机器人字段（对齐 QQOfficialConfig）
+        if (data["app_id"] != null) { s["appId"] = data["app_id"]!.ToString(); s.Remove("AppId"); s.Remove("app_id"); }
+        if (data["app_secret"] != null) { s["appSecret"] = data["app_secret"]!.ToString(); s.Remove("AppSecret"); s.Remove("app_secret"); }
+        else if (string.IsNullOrEmpty(s["appSecret"]?.ToString())) s["appSecret"] = PickOld(s, "AppSecret", "appSecret");
+        if (data["intents"] != null) { s["intents"] = data["intents"]!.ToString(); s.Remove("Intents"); s.Remove("intents"); }
+        if (data["enable_c2c"] != null) { s["enableC2C"] = data["enable_c2c"]!.ToString().ToLowerInvariant() == "true"; s.Remove("EnableC2C"); }
+        if (data["enable_group"] != null) { s["enableGroup"] = data["enable_group"]!.ToString().ToLowerInvariant() == "true"; s.Remove("EnableGroup"); }
+        if (data["enable_guild"] != null) { s["enableGuild"] = data["enable_guild"]!.ToString().ToLowerInvariant() == "true"; s.Remove("EnableGuild"); }
+        if (data["map_openid"] != null) { s["mapOpenIdToNumber"] = data["map_openid"]!.ToString().ToLowerInvariant() == "true"; s.Remove("MapOpenIdToNumber"); }
+        if (data["max_msg_seq"] != null) { s["maxMsgSeq"] = data["max_msg_seq"]!.ToString(); s.Remove("MaxMsgSeq"); s.Remove("max_msg_seq"); }
 
         _adapters.UpdateConfig(cfg);
         // 显式提示：配置已持久化，但运行中的实例不会自动重建。
