@@ -59,12 +59,10 @@ namespace AgentCoreProcessor.Client
             if (!string.IsNullOrEmpty(apiClientCfg.ApiEndpoint))
             {
                 var endpoint = apiClientCfg.ApiEndpoint.TrimEnd('/');
-                // 去掉末尾的 /chat/completions（SDK 会自己拼）
+                // SDK 只会补 /chat/completions，不会补 /v1：只剥掉 /chat/completions，
+                // 保留 /v1 前缀，否则自定义 OpenAI 兼容端点会变成 404。
                 if (endpoint.EndsWith("/chat/completions", StringComparison.OrdinalIgnoreCase))
                     endpoint = endpoint[..^"/chat/completions".Length];
-                // 去掉末尾的 /v1（SDK 会自己拼）
-                if (endpoint.EndsWith("/v1", StringComparison.OrdinalIgnoreCase))
-                    endpoint = endpoint[..^"/v1".Length];
                 options.Endpoint = new Uri(endpoint);
             }
 
