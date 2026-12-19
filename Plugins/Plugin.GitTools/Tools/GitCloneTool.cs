@@ -15,11 +15,13 @@ public class GitCloneTool : GitToolBase
 {
     private readonly RepoRegistry _repos;
     private readonly string _cloneProxy;
+    private readonly string _token;
 
-    public GitCloneTool(IWorkspaceAccess workspace, GitRunner runner, RepoRegistry repos, string cloneProxy) : base(workspace, runner)
+    public GitCloneTool(IWorkspaceAccess workspace, GitRunner runner, RepoRegistry repos, string cloneProxy, string token = "") : base(workspace, runner)
     {
         _repos = repos;
         _cloneProxy = string.IsNullOrWhiteSpace(cloneProxy) ? "g.in0.re" : cloneProxy;
+        _token = token ?? "";
     }
 
     public override string Name => "git_clone";
@@ -54,7 +56,18 @@ public class GitCloneTool : GitToolBase
 
         var cloneUrl = NormalizeCloneUrl(url);
 
-        var result = await Runner.RunAsync(WorkspaceDir, $"clone {cloneUrl} {path}", 120, ct);
+        // 私有仓库：token 通过 git 的 http.extraHeader 注入，不写进 URL/remote/日志。
+        // GitHub 的 git-over-HTTPS 只认 Basic（x-access-token:token），Bearer 会被当成未认证并追问用户名。
+        var env = new Dictionary<string, string>();
+        if (!string.IsNullOrWhiteSpace(_token) && cloneUrl.Contains("github.com/"))
+        {
+            var basic = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes($"x-access-token:{_token}"));
+            env["GIT_CONFIG_COUNT"] = "1";
+            env["GIT_CONFIG_KEY_0"] = "http.extraHeader";
+            env["GIT_CONFIG_VALUE_0"] = $"Authorization: Basic {basic}";
+        }
+
+        var result = await Runner.RunAsync(WorkspaceDir, new[] { "clone", cloneUrl, path }, 120, ct, env);
         var output = (result.Output + "\n" + result.Error).Trim();
 
         if (!result.Success)

@@ -24,13 +24,13 @@ public class GitRunner
 
     public bool IsAvailable => _gitAvailable;
 
-    public Task<GitResult> RunAsync(string workingDir, string args, int timeoutSeconds = 10, CancellationToken ct = default)
+    public Task<GitResult> RunAsync(string workingDir, string args, int timeoutSeconds = 10, CancellationToken ct = default, IReadOnlyDictionary<string, string>? env = null)
     {
         var argList = args.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        return RunAsync(workingDir, argList, timeoutSeconds, ct);
+        return RunAsync(workingDir, argList, timeoutSeconds, ct, env);
     }
 
-    public async Task<GitResult> RunAsync(string workingDir, IEnumerable<string> args, int timeoutSeconds = 10, CancellationToken ct = default)
+    public async Task<GitResult> RunAsync(string workingDir, IEnumerable<string> args, int timeoutSeconds = 10, CancellationToken ct = default, IReadOnlyDictionary<string, string>? env = null)
     {
         if (!_gitAvailable)
             return new GitResult { Success = false, Error = "git CLI not found. Please install git and ensure it is in PATH." };
@@ -46,6 +46,8 @@ public class GitRunner
         };
 
         psi.EnvironmentVariables["GIT_TERMINAL_PROMPT"] = "0";
+        if (env != null)
+            foreach (var kv in env) psi.EnvironmentVariables[kv.Key] = kv.Value;
 
         foreach (var arg in args)
         {
