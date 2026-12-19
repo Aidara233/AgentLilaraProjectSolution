@@ -28,6 +28,7 @@ namespace AgentCoreProcessor.Adapter
                 "file" => CreateFile(config),
                 "http" => CreateHttp(config),
                 "icalingua" => CreateIcalingua(config),
+                "qqofficial" => CreateQQOfficial(config),
                 _ => throw new ArgumentException($"Unknown adapter type: {config.Type}")
             };
         }
@@ -63,6 +64,12 @@ namespace AgentCoreProcessor.Adapter
         {
             var settings = config.Settings.ToObject<IcalinguaConfig>() ?? new IcalinguaConfig();
             return new IcalinguaAdapter(config.Id, settings, _media);
+        }
+
+        private QQOfficialAdapter CreateQQOfficial(AdapterInstanceConfig config)
+        {
+            var settings = config.Settings.ToObject<QQOfficialConfig>() ?? new QQOfficialConfig();
+            return new QQOfficialAdapter(config.Id, settings);
         }
     }
 }
